@@ -44,6 +44,12 @@ public class ContainerCraftingTerminal extends ContainerStorageTerminal {
     private final boolean[] refillPlayerSlots;
     private int pendingCraftingClicks;
 
+    // Cache of the last recipe lookup. The lookup only depends on the grid contents, so an identical grid
+    // (the normal case while crafting a whole stack) can reuse the previous result.
+    private final ItemStack[] lastGridKey = new ItemStack[9];
+    private ItemStack lastGridResult;
+    private boolean lastGridValid;
+
     public ContainerCraftingTerminal(InventoryPlayer playerInventory, TileEntityCraftingTerminal terminal) {
         super(playerInventory, terminal);
         world = terminal != null && terminal.getWorldObj() != null ? terminal.getWorldObj()
@@ -147,13 +153,30 @@ public class ContainerCraftingTerminal extends ContainerStorageTerminal {
             }
         }
         if (!hasAny) {
+            lastGridValid = false;
             craftResult.setInventorySlotContents(0, null);
             return;
         }
-        craftResult.setInventorySlotContents(
-            0,
-            CraftingManager.getInstance()
-                .findMatchingRecipe(craftMatrix, world));
+        if (gridMatchesLastLookup()) {
+            craftResult.setInventorySlotContents(0, ItemStack.copyItemStack(lastGridResult));
+            return;
+        }
+        ItemStack result = CraftingManager.getInstance()
+            .findMatchingRecipe(craftMatrix, world);
+        for (int i = 0; i < lastGridKey.length; i++) {
+            lastGridKey[i] = ItemStack.copyItemStack(craftMatrix.getStackInSlot(i));
+        }
+        lastGridResult = ItemStack.copyItemStack(result);
+        lastGridValid = true;
+        craftResult.setInventorySlotContents(0, result);
+    }
+
+    private boolean gridMatchesLastLookup() {
+        if (!lastGridValid) return false;
+        for (int i = 0; i < lastGridKey.length; i++) {
+            if (!ItemStack.areItemStacksEqual(craftMatrix.getStackInSlot(i), lastGridKey[i])) return false;
+        }
+        return true;
     }
 
     @Override
@@ -261,10 +284,20 @@ public class ContainerCraftingTerminal extends ContainerStorageTerminal {
     }
 
     private void refillGrid(EntityPlayerMP player, ItemStack[] ingredients) {
-        CraftingInventorySnapshot snapshot = new CraftingInventorySnapshot(terminal, player, true);
+        CraftingInventorySnapshot snapshot = null;
         for (int i = 0; i < ingredients.length; i++) {
             ItemStack ingredient = ingredients[i];
             if (ingredient == null || craftMatrix.getStackInSlot(i) != null) continue;
+
+            // Fast path: pull exactly the consumed item without scanning the whole network into a snapshot.
+            ItemStack direct = refillDirect(player, ingredient);
+            if (direct != null) {
+                craftMatrix.setInventorySlotContents(i, direct);
+                continue;
+            }
+
+            // Slow path: flexible matching (for example ore dictionary variants).
+            if (snapshot == null) snapshot = new CraftingInventorySnapshot(terminal, player, true);
             ItemStack requested = StorageItemUtils.copyWithSize(ingredient, 1);
             Extraction extraction = snapshot.reserve(new ItemStack[] { requested });
             if (extraction == null) continue;
@@ -274,6 +307,35 @@ public class ContainerCraftingTerminal extends ContainerStorageTerminal {
             craftMatrix.setInventorySlotContents(i, extracted);
         }
         onCraftMatrixChanged(craftMatrix);
+    }
+
+    private ItemStack refillDirect(EntityPlayerMP player, ItemStack ingredient) {
+        ItemStack requested = StorageItemUtils.copyWithSize(ingredient, 1);
+        if (terminal != null) {
+            StoredItemStack pulled = terminal.pullStack(new StoredItemStack(requested), 1);
+            if (pulled != null) {
+                ItemStack actual = pulled.getActualStack();
+                if (actual != null) {
+                    if (actual.stackSize == 1 && StorageItemUtils.areItemStacksEqual(requested, actual, true)) {
+                        return actual;
+                    }
+                    terminal.pushOrDrop(actual);
+                }
+            }
+        }
+        ItemStack[] main = player.inventory.mainInventory;
+        for (int slot = 0; slot < main.length; slot++) {
+            ItemStack stack = main[slot];
+            if (stack == null || stack.stackSize <= 0 || !StorageItemUtils.areItemStacksEqual(requested, stack, true)) {
+                continue;
+            }
+            ItemStack taken = player.inventory.decrStackSize(slot, 1);
+            if (taken != null) {
+                refillPlayerSlots[slot] = true;
+                return taken;
+            }
+        }
+        return null;
     }
 
     private ItemStack extractIngredient(EntityPlayerMP player, Extraction extraction) {
@@ -340,7 +402,15 @@ public class ContainerCraftingTerminal extends ContainerStorageTerminal {
                 if (!canFitInPlayerInventory(current)) break;
                 player.inventory.addItemStackToInventory(current.copy());
                 resultSlot.decrStackSize(current.stackSize);
-                resultSlot.onPickupFromSlot(player, current);
+                // Grid edits during pickup and refill would each trigger a full recipe search.
+                // Suppress them and run a single lookup once the grid is settled.
+                batchingGridChanges = true;
+                try {
+                    resultSlot.onPickupFromSlot(player, current);
+                } finally {
+                    batchingGridChanges = false;
+                }
+                onCraftMatrixChanged(craftMatrix);
                 crafted = true;
             }
             detectAndSendChanges();
