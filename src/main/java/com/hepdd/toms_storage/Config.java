@@ -18,6 +18,10 @@ public class Config {
     public static boolean debugNeiAutocrafting = false;
     public static int inventoryConnectorRange = 16;
     public static int maxInventoryCableNodes = 1024;
+    public static boolean throttleRescan = true;
+    public static int rescanIntervalTicks = 10;
+    public static boolean skipUnchangedSync = true;
+    public static boolean shiftDragExtract = true;
     public static int terminalSearchMode = SEARCH_PRESET_AUTO_KEEP;
     public static String terminalLastSearch = "";
     public static boolean terminalSearchMigrated = false;
@@ -27,6 +31,11 @@ public class Config {
 
     public static int getInventoryConnectorRangeSquared() {
         return inventoryConnectorRange * inventoryConnectorRange;
+    }
+
+    /** Ticks a connector item snapshot may be reused. 1 means the stock behaviour (rebuild on every new tick). */
+    public static int getStackSnapshotInterval() {
+        return throttleRescan ? Math.max(1, rescanIntervalTicks) : 1;
     }
 
     public static void synchronizeConfiguration(File configFile) {
@@ -56,6 +65,28 @@ public class Config {
             Configuration.CATEGORY_GENERAL,
             debugNeiAutocrafting,
             "Log NEI autocrafting integration debug output.");
+        throttleRescan = configuration.getBoolean(
+            "throttleRescan",
+            Configuration.CATEGORY_GENERAL,
+            throttleRescan,
+            "Reuse the connector item snapshot for rescanIntervalTicks instead of rebuilding it every tick.");
+        rescanIntervalTicks = configuration.getInt(
+            "rescanIntervalTicks",
+            Configuration.CATEGORY_GENERAL,
+            rescanIntervalTicks,
+            1,
+            200,
+            "Ticks between item snapshot rebuilds when throttleRescan is on. 1 is the stock every tick behaviour.");
+        skipUnchangedSync = configuration.getBoolean(
+            "skipUnchangedSync",
+            Configuration.CATEGORY_GENERAL,
+            skipUnchangedSync,
+            "Skip the per tick terminal diff when the connector snapshot has not been rebuilt.");
+        shiftDragExtract = configuration.getBoolean(
+            "shiftDragExtract",
+            "client",
+            shiftDragExtract,
+            "Shift + left drag across terminal slots to pull one stack from each slot.");
         terminalSearchMode = configuration.getInt(
             "terminalSearchMode",
             "client",
