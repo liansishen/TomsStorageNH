@@ -18,6 +18,7 @@ import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.play.server.S2FPacketSetSlot;
 
+import com.hepdd.toms_storage.Config;
 import com.hepdd.toms_storage.ModNetwork;
 import com.hepdd.toms_storage.StorageItemUtils;
 import com.hepdd.toms_storage.StoredItemStack;
@@ -30,12 +31,15 @@ public class ContainerStorageTerminal extends Container {
     public static final int ROWS = 5;
     public static final int COLUMNS = 9;
     public static final int VISIBLE_STACKS = ROWS * COLUMNS;
+    private static final int FORCE_COMPARE_TICKS = 40;
 
     protected final TileEntityStorageTerminal terminal;
     protected final InventoryPlayer playerInventory;
     protected List<StoredItemStack> lastStacks = new ArrayList<>();
     private final Map<StoredItemStack, StoredItemStack> lastSyncedByKind = new LinkedHashMap<>();
     private boolean initialSyncSent;
+    private long lastSyncSequence = -1L;
+    private int ticksSinceFullCompare;
     private final AutoCraftPreviewInventory autoCraftPreview = new AutoCraftPreviewInventory();
 
     public List<StoredItemStack> clientStacks = new ArrayList<>();
@@ -78,12 +82,25 @@ public class ContainerStorageTerminal extends Container {
         if (terminal == null || isClientSide() || crafters.isEmpty()) return;
 
         List<StoredItemStack> stacks = terminal.getStacks();
+        long sequence = terminal.getSyncSequence();
         if (!initialSyncSent) {
             rebuildServerBaseline(stacks);
             initialSyncSent = true;
+            lastSyncSequence = sequence;
+            ticksSinceFullCompare = 0;
             broadcastTerminalPackets(PacketTerminalData.createFullSnapshots(windowId, stacks));
             return;
         }
+
+        // The connector only rebuilds its snapshot occasionally; when the rebuild counter has not moved the
+        // item list is the same object as last time, so the per tick baseline walk can be skipped.
+        if (Config.skipUnchangedSync && sequence >= 0L
+            && sequence == lastSyncSequence
+            && ++ticksSinceFullCompare < FORCE_COMPARE_TICKS) {
+            return;
+        }
+        ticksSinceFullCompare = 0;
+        lastSyncSequence = sequence;
 
         if (isUnchangedFromBaseline(stacks)) {
             return;
