@@ -28,16 +28,18 @@ public abstract class DefaultOverlayHandlerMixin {
     private void tomsstorage$transferRecipe(GuiContainer gui, IRecipeHandler handler, int recipeIndex, int multiplier,
         CallbackInfoReturnable<Integer> cir) {
         if (gui.inventorySlots instanceof ContainerCraftingTerminal) {
-            NEIDebug.log(
-                "DefaultOverlayHandler.transferRecipe intercepted gui=" + gui.getClass()
-                    .getName()
-                    + " handler="
-                    + handler.getClass()
+            if (NEIDebug.enabled()) {
+                NEIDebug.log(
+                    "DefaultOverlayHandler.transferRecipe intercepted gui=" + gui.getClass()
                         .getName()
-                    + " recipeIndex="
-                    + recipeIndex
-                    + " multiplier="
-                    + multiplier);
+                        + " handler="
+                        + handler.getClass()
+                            .getName()
+                        + " recipeIndex="
+                        + recipeIndex
+                        + " multiplier="
+                        + multiplier);
+            }
             cir.setReturnValue(
                 TerminalOverlayTransfer
                     .transferRecipe((DefaultOverlayHandler) (Object) this, gui, handler, recipeIndex, multiplier));
@@ -48,16 +50,18 @@ public abstract class DefaultOverlayHandlerMixin {
     private void tomsstorage$craft(GuiContainer gui, IRecipeHandler handler, int recipeIndex, int multiplier,
         CallbackInfoReturnable<Boolean> cir) {
         if (gui.inventorySlots instanceof ContainerCraftingTerminal) {
-            NEIDebug.log(
-                "DefaultOverlayHandler.craft intercepted gui=" + gui.getClass()
-                    .getName()
-                    + " handler="
-                    + handler.getClass()
+            if (NEIDebug.enabled()) {
+                NEIDebug.log(
+                    "DefaultOverlayHandler.craft intercepted gui=" + gui.getClass()
                         .getName()
-                    + " recipeIndex="
-                    + recipeIndex
-                    + " multiplier="
-                    + multiplier);
+                        + " handler="
+                        + handler.getClass()
+                            .getName()
+                        + " recipeIndex="
+                        + recipeIndex
+                        + " multiplier="
+                        + multiplier);
+            }
             cir.setReturnValue(
                 TerminalOverlayTransfer
                     .craft((DefaultOverlayHandler) (Object) this, gui, handler, recipeIndex, multiplier));

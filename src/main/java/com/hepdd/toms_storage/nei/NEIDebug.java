@@ -9,6 +9,10 @@ public final class NEIDebug {
 
     private NEIDebug() {}
 
+    public static boolean enabled() {
+        return Config.debugNeiAutocrafting;
+    }
+
     public static void log(String message) {
         if (Config.debugNeiAutocrafting) TomsStorageMod.LOG.info("[NEI autocraft] " + message);
     }
