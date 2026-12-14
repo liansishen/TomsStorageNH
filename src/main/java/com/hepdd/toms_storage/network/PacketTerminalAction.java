@@ -25,6 +25,7 @@ public class PacketTerminalAction implements IMessage {
     private Boolean autoRefill;
     private int craftingButton;
     private int craftingMode = -1;
+    private int pullAmount;
 
     public PacketTerminalAction() {}
 
@@ -56,6 +57,12 @@ public class PacketTerminalAction implements IMessage {
         return packet;
     }
 
+    public static PacketTerminalAction pullAmount(ItemStack stack, int amount) {
+        PacketTerminalAction packet = new PacketTerminalAction(SlotAction.PULL_AMOUNT_TO_INVENTORY, stack);
+        packet.pullAmount = amount;
+        return packet;
+    }
+
     @Override
     public void fromBytes(ByteBuf buf) {
         NBTTagCompound tag = ByteBufUtils.readTag(buf);
@@ -73,6 +80,7 @@ public class PacketTerminalAction implements IMessage {
             craftingMode = tag.getInteger("craftingMode");
             craftingButton = tag.getInteger("craftingButton");
         }
+        pullAmount = tag.getInteger("pullAmount");
         windowId = tag.getInteger("windowId");
     }
 
@@ -91,6 +99,7 @@ public class PacketTerminalAction implements IMessage {
             tag.setInteger("craftingMode", craftingMode);
             tag.setInteger("craftingButton", craftingButton);
         }
+        if (pullAmount > 0) tag.setInteger("pullAmount", pullAmount);
         if (recipe != null || autoRefill != null || craftingMode >= 0) tag.setInteger("windowId", windowId);
         ByteBufUtils.writeTag(buf, tag);
     }
@@ -135,6 +144,10 @@ public class PacketTerminalAction implements IMessage {
                 container.detectAndSendChanges();
                 return;
             }
+            if (message.action == SlotAction.PULL_AMOUNT_TO_INVENTORY) {
+                container.pullAmountToInventory(player, message.stack, message.pullAmount);
+                return;
+            }
             if (message.action != null) {
                 container.handleTerminalAction(player, message.action, message.stack);
             }
@@ -155,7 +168,6 @@ public class PacketTerminalAction implements IMessage {
             player.inventory.markDirty();
             container.detectAndSendChanges();
             player.updateHeldItem();
-            // Release client prediction only after inventory and cursor updates have been sent.
             player.sendProgressBarUpdate(container, 1, 0);
         }
     }
