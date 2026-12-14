@@ -32,6 +32,8 @@ public final class CraftingPlanner {
         }
     };
 
+    private static final int MAX_PLAN_OPERATIONS = 16_384;
+
     private final EntityPlayerMP player;
     private final CraftingInventorySnapshot snapshot;
     private final List<CraftingPattern> patterns;
@@ -72,6 +74,10 @@ public final class CraftingPlanner {
             return CraftResult.failure("missing_output");
         }
 
+        if (plan.getOperations()
+            .size() >= MAX_PLAN_OPERATIONS) {
+            return CraftResult.failure("plan_too_large");
+        }
         OutputKey key = new OutputKey(output);
         if (!resolving.add(key)) return CraftResult.failure("recipe_cycle");
         try {
