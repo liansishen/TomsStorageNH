@@ -31,6 +31,8 @@ public final class RecipeNbtSerializer {
     public static final int GRID_SIZE = 9;
     private static final int DEFAULT_SIMULATION_CAP = 64;
     private static final int FALLBACK_SIMULATION_CAP = 8192;
+    private static final int MAX_READ_CANDIDATES_PER_SLOT = 512;
+    private static final int MAX_READ_PATTERNS = 256;
 
     private RecipeNbtSerializer() {}
 
@@ -100,8 +102,9 @@ public final class RecipeNbtSerializer {
             if (slot < 0 || slot >= GRID_SIZE) continue;
 
             NBTTagList candidateTags = slotTag.getTagList("candidates", 10);
-            ItemStack[] candidates = new ItemStack[candidateTags.tagCount()];
-            for (int j = 0; j < candidateTags.tagCount(); j++) {
+            int candidateCount = Math.min(candidateTags.tagCount(), MAX_READ_CANDIDATES_PER_SLOT);
+            ItemStack[] candidates = new ItemStack[candidateCount];
+            for (int j = 0; j < candidateCount; j++) {
                 ItemStack loaded = ItemStack.loadItemStackFromNBT(candidateTags.getCompoundTagAt(j));
                 if (loaded != null && loaded.stackSize <= 0) {
                     loaded.stackSize = 1;
@@ -122,7 +125,8 @@ public final class RecipeNbtSerializer {
         if (recipeTag == null || !recipeTag.hasKey("patterns")) return patterns;
 
         NBTTagList patternTags = recipeTag.getTagList("patterns", 10);
-        for (int i = 0; i < patternTags.tagCount(); i++) {
+        int patternCount = Math.min(patternTags.tagCount(), MAX_READ_PATTERNS);
+        for (int i = 0; i < patternCount; i++) {
             CraftingPattern pattern = readPattern(patternTags.getCompoundTagAt(i));
             if (pattern.getOutput() != null) patterns.add(pattern);
         }
