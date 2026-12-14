@@ -5,6 +5,7 @@ import net.minecraft.item.ItemStack;
 import com.hepdd.toms_storage.ModRegistry;
 import com.hepdd.toms_storage.Tags;
 import com.hepdd.toms_storage.client.GuiCraftingTerminal;
+import com.hepdd.toms_storage.client.GuiStorageTerminal;
 import com.hepdd.toms_storage.gui.ContainerCraftingTerminal;
 
 import codechicken.nei.api.API;
@@ -25,6 +26,9 @@ public class NEITomsStorageConfig implements IConfigureNEI {
         TerminalVirtualStackHandler virtualStackHandler = new TerminalVirtualStackHandler();
         GuiContainerManager.addObjectHandler(virtualStackHandler);
         GuiContainerManager.addTooltipHandler(virtualStackHandler);
+        TerminalBookmarkContainerHandler bookmarkHandler = new TerminalBookmarkContainerHandler();
+        API.registerBookmarkContainerHandler(GuiStorageTerminal.class, bookmarkHandler);
+        API.registerBookmarkContainerHandler(GuiCraftingTerminal.class, bookmarkHandler);
     }
 
     @Override
