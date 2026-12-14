@@ -214,7 +214,7 @@ public class ContainerStorageTerminal extends Container {
     }
 
     public List<StoredItemStack> getPreviewStacks() {
-        return autoCraftPreview.getStacks(clientStacks);
+        return autoCraftPreview.getStacksView(clientStacks);
     }
 
     public AutoCraftPreviewInventory getAutoCraftPreview() {
@@ -268,8 +268,7 @@ public class ContainerStorageTerminal extends Container {
                 if (existing != null) {
                     existing.setQuantity(entry.getQuantity());
                 } else {
-                    StoredItemStack owned = new StoredItemStack(entry.getStack(), entry.getQuantity());
-                    clientStackMap.put(owned, owned);
+                    clientStackMap.put(entry, entry);
                     kindsChanged = true;
                 }
             }
@@ -375,7 +374,7 @@ public class ContainerStorageTerminal extends Container {
                 if (s == null || s.getStack() == null || s.getQuantity() <= 0) continue;
                 StoredItemStack existing = lastSyncedByKind.get(s);
                 if (existing == null) {
-                    StoredItemStack copy = new StoredItemStack(s.getStack(), s.getQuantity());
+                    StoredItemStack copy = s.withQuantity(s.getQuantity());
                     lastSyncedByKind.put(copy, copy);
                 } else {
                     existing.grow(s.getQuantity());
@@ -408,7 +407,7 @@ public class ContainerStorageTerminal extends Container {
                 if (s == null || s.getStack() == null || s.getQuantity() <= 0) continue;
                 StoredItemStack existing = lastSyncedByKind.get(s);
                 if (existing == null) {
-                    StoredItemStack added = new StoredItemStack(s.getStack(), s.getQuantity());
+                    StoredItemStack added = s.withQuantity(s.getQuantity());
                     lastSyncedByKind.put(added, added);
                     changes.add(added);
                 } else {
