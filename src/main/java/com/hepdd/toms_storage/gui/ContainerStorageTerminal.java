@@ -92,8 +92,6 @@ public class ContainerStorageTerminal extends Container {
             return;
         }
 
-        // The connector only rebuilds its snapshot occasionally; when the rebuild counter has not moved the
-        // item list is the same object as last time, so the per tick baseline walk can be skipped.
         if (Config.skipUnchangedSync && sequence >= 0L
             && sequence == lastSyncSequence
             && ++ticksSinceFullCompare < FORCE_COMPARE_TICKS) {
@@ -123,11 +121,9 @@ public class ContainerStorageTerminal extends Container {
         if (mode == 1 && slotId >= 0
             && slotId < inventorySlots.size()
             && ((Slot) inventorySlots.get(slotId)).inventory == player.inventory) {
-            // Network storage has no client slot mirror; both sides acknowledge a null prediction.
             if (!player.worldObj.isRemote) {
                 super.slotClick(slotId, clickedButton, mode, player);
                 if (player instanceof EntityPlayerMP) {
-                    // Accepted vanilla transactions suppress the normal slot delta.
                     ((EntityPlayerMP) player).playerNetServerHandler
                         .sendPacket(new S2FPacketSetSlot(windowId, slotId, getSlot(slotId).getStack()));
                 }
@@ -193,6 +189,24 @@ public class ContainerStorageTerminal extends Container {
             terminal.pushOrDrop(result);
         }
         syncPlayer(player, syncHeld);
+    }
+
+    public void pullAmountToInventory(EntityPlayerMP player, ItemStack template, int amount) {
+        if (terminal == null || template == null || amount <= 0) return;
+        int maxStack = Math.max(1, template.getMaxStackSize());
+        int remaining = amount;
+        while (remaining > 0) {
+            StoredItemStack pulled = terminal.pullStack(new StoredItemStack(template), Math.min(remaining, maxStack));
+            ItemStack result = pulled == null ? null : pulled.getActualStack();
+            if (result == null || result.stackSize <= 0) break;
+            remaining -= result.stackSize;
+            player.inventory.addItemStackToInventory(result);
+            if (result.stackSize > 0) {
+                terminal.pushOrDrop(result);
+                break;
+            }
+        }
+        syncPlayer(player, false);
     }
 
     public TileEntityStorageTerminal getTerminal() {
