@@ -95,4 +95,4 @@ Changes go through a pull request to `master` and successful CI verification bef
 
 This project is based on the concepts and assets of [Tom's Simple Storage](https://github.com/tom5454/Toms-Storage).
 
-This project is licensed under the [GPL-3.0 License](LICENSE).
+This project is licensed under the [MITNC-1.0 License](LICENSE) (`LicenseRef-MITNC-1.0`).

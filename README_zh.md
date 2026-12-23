@@ -95,4 +95,4 @@ Gregory Tweaks For Crafting（`craftingtweaks`）为可选依赖，可在合成�
 
 本项目基于 [Tom's Simple Storage](https://github.com/tom5454/Toms-Storage) 的设计与资源。
 
-本项目使用 [GPL-3.0 License](LICENSE)。
+本项目使用 [MITNC-1.0 License](LICENSE)（`LicenseRef-MITNC-1.0`）。
