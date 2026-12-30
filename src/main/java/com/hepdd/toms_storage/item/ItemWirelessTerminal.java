@@ -16,6 +16,7 @@ import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.EnumHelper;
 
+import com.hepdd.toms_storage.Config;
 import com.hepdd.toms_storage.GuiHandler;
 import com.hepdd.toms_storage.ModRegistry;
 import com.hepdd.toms_storage.TomsStorageMod;
@@ -53,7 +54,7 @@ public class ItemWirelessTerminal extends Item {
     }
 
     public static int getReach(ItemStack stack) {
-        return 16 << (getLevel(stack) - 1);
+        return Config.wirelessTerminalRanges[getLevel(stack) - 1];
     }
 
     public static void setLevel(ItemStack stack, int level) {
