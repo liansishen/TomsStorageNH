@@ -26,6 +26,7 @@ public class Config {
     public static String terminalLastSearch = "";
     public static boolean terminalSearchMigrated = false;
     public static int terminalSorting = 0;
+    public static int[] wirelessTerminalRanges = { 16, 32, 64, 128 };
 
     private static Configuration configuration;
 
@@ -114,6 +115,16 @@ public class Config {
         terminalSorting = normalizeSorting(terminalSorting);
         configuration.get("client", "terminalSorting", terminalSorting)
             .set(terminalSorting);
+
+            for (int i = 0; i < wirelessTerminalRanges.length; i++) {
+                wirelessTerminalRanges[i] = configuration.getInt(
+                    "wirelessRangeLevel" + (i + 1),
+                    Configuration.CATEGORY_GENERAL,
+                    wirelessTerminalRanges[i],
+                    8,
+                    1024,
+                    "Access range in blocks of a level " + (i + 1) + " Wireless Terminal.");
+            }
 
         if (configuration.hasChanged()) {
             configuration.save();
