@@ -4,6 +4,7 @@ import java.util.List;
 
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.item.EnumRarity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -65,6 +66,12 @@ public class ItemWirelessTerminal extends Item {
         ItemStack stack = new ItemStack(ModRegistry.wirelessTerminal);
         setLevel(stack, level);
         return stack;
+    }
+
+    public static boolean isLockedSlot(InventoryPlayer inventory, int index) {
+        if (index != inventory.currentItem) return false;
+        ItemStack held = inventory.getCurrentItem();
+        return held != null && held.getItem() instanceof ItemWirelessTerminal;
     }
 
     public static boolean isLevelTemplate(ItemStack stack) {

@@ -21,6 +21,7 @@ import com.hepdd.toms_storage.StorageItemUtils;
 import com.hepdd.toms_storage.StoredItemStack;
 import com.hepdd.toms_storage.crafting.CraftingInventorySnapshot;
 import com.hepdd.toms_storage.crafting.CraftingInventorySnapshot.Extraction;
+import com.hepdd.toms_storage.item.ItemWirelessTerminal;
 import com.hepdd.toms_storage.tile.TileEntityCraftingTerminal;
 
 public class ContainerCraftingTerminal extends ContainerStorageTerminal {
@@ -325,6 +326,7 @@ public class ContainerCraftingTerminal extends ContainerStorageTerminal {
         }
         ItemStack[] main = player.inventory.mainInventory;
         for (int slot = 0; slot < main.length; slot++) {
+            if (ItemWirelessTerminal.isLockedSlot(player.inventory, slot)) continue;
             ItemStack stack = main[slot];
             if (stack == null || stack.stackSize <= 0 || !StorageItemUtils.areItemStacksEqual(requested, stack, true)) {
                 continue;

@@ -10,12 +10,14 @@ import java.util.Map;
 import java.util.Objects;
 
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 
 import com.hepdd.toms_storage.StorageItemUtils;
 import com.hepdd.toms_storage.StoredItemStack;
+import com.hepdd.toms_storage.item.ItemWirelessTerminal;
 import com.hepdd.toms_storage.tile.TileEntityStorageTerminal;
 
 public final class CraftingInventorySnapshot {
@@ -29,7 +31,7 @@ public final class CraftingInventorySnapshot {
         boolean usePlayerInventory) {
         this(
             terminal.getStacks(),
-            usePlayerInventory ? Arrays.asList(player.inventory.mainInventory) : Collections.emptyList(),
+            usePlayerInventory ? unlockedStacks(player.inventory) : Collections.emptyList(),
             usePlayerInventory);
     }
 
@@ -63,6 +65,14 @@ public final class CraftingInventorySnapshot {
 
     private CraftingInventorySnapshot(boolean usePlayerInventory) {
         this.usePlayerInventory = usePlayerInventory;
+    }
+
+    private static List<ItemStack> unlockedStacks(InventoryPlayer inventory) {
+        List<ItemStack> stacks = new ArrayList<>(Arrays.asList(inventory.mainInventory));
+        for (int i = 0; i < stacks.size(); i++) {
+            if (ItemWirelessTerminal.isLockedSlot(inventory, i)) stacks.set(i, null);
+        }
+        return stacks;
     }
 
     public CraftingInventorySnapshot copy() {

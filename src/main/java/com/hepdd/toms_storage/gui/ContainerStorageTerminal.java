@@ -22,6 +22,7 @@ import com.hepdd.toms_storage.Config;
 import com.hepdd.toms_storage.ModNetwork;
 import com.hepdd.toms_storage.StorageItemUtils;
 import com.hepdd.toms_storage.StoredItemStack;
+import com.hepdd.toms_storage.item.ItemWirelessTerminal;
 import com.hepdd.toms_storage.nei.AutoCraftPreviewInventory;
 import com.hepdd.toms_storage.network.PacketTerminalData;
 import com.hepdd.toms_storage.tile.TileEntityStorageTerminal;
@@ -118,6 +119,12 @@ public class ContainerStorageTerminal extends Container {
 
     @Override
     public ItemStack slotClick(int slotId, int clickedButton, int mode, EntityPlayer player) {
+        if (mode == 2 && ItemWirelessTerminal.isLockedSlot(player.inventory, clickedButton)) return null;
+        if (slotId >= 0 && slotId < inventorySlots.size()) {
+            Slot target = (Slot) inventorySlots.get(slotId);
+            if (target.inventory == player.inventory
+                && ItemWirelessTerminal.isLockedSlot(player.inventory, target.getSlotIndex())) return null;
+        }
         if (mode == 1 && slotId >= 0
             && slotId < inventorySlots.size()
             && ((Slot) inventorySlots.get(slotId)).inventory == player.inventory) {
@@ -333,6 +340,7 @@ public class ContainerStorageTerminal extends Container {
 
     private void quickDeposit(EntityPlayerMP player) {
         for (int i = 0; i < player.inventory.mainInventory.length; i++) {
+            if (ItemWirelessTerminal.isLockedSlot(player.inventory, i)) continue;
             ItemStack stack = player.inventory.mainInventory[i];
             if (stack != null) {
                 player.inventory.mainInventory[i] = terminal.pushStack(stack.copy());
