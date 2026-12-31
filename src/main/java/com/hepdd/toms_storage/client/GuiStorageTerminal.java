@@ -35,6 +35,7 @@ import com.hepdd.toms_storage.gui.SlotAction;
 import com.hepdd.toms_storage.network.PacketTerminalAction;
 import com.hepdd.toms_storage.tile.TileEntityStorageTerminal;
 
+import codechicken.nei.KeyManager;
 import codechicken.nei.LayoutManager;
 import codechicken.nei.recipe.GuiCraftingRecipe;
 import codechicken.nei.recipe.GuiUsageRecipe;
@@ -175,11 +176,11 @@ public class GuiStorageTerminal extends GuiContainer {
         if (hoveredStack >= 0 && hoveredStack < sortedStacks.size()) {
             ItemStack stack = sortedStacks.get(hoveredStack)
                 .getStack();
-            if (keyCode == Keyboard.KEY_R) {
+            if (KeyManager.isKeyDown("recipe.recipe")) {
                 GuiCraftingRecipe.openRecipeGui("item", stack);
                 return;
             }
-            if (keyCode == Keyboard.KEY_U) {
+            if (KeyManager.isKeyDown("recipe.usage")) {
                 GuiUsageRecipe.openRecipeGui("item", stack);
                 return;
             }

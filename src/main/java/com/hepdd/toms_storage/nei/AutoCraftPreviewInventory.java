@@ -103,16 +103,18 @@ public final class AutoCraftPreviewInventory {
                 if (candidates == null || candidates.length == 0) continue;
                 ItemStack consumed = consumeCandidate(preview, previewPlayer, candidates);
                 if (consumed == null) {
-                    NEIDebug.log(
-                        "preview failed request=" + requestId
-                            + " slot="
-                            + slot
-                            + " candidates="
-                            + describeCandidates(candidates)
-                            + " terminal="
-                            + describeStored(preview)
-                            + " player="
-                            + describeItems(previewPlayer));
+                    if (NEIDebug.enabled()) {
+                        NEIDebug.log(
+                            "preview failed request=" + requestId
+                                + " slot="
+                                + slot
+                                + " candidates="
+                                + describeCandidates(candidates)
+                                + " terminal="
+                                + describeStored(preview)
+                                + " player="
+                                + describeItems(previewPlayer));
+                    }
                     return false;
                 }
                 consumedInRound[slot] = consumed;
@@ -179,11 +181,13 @@ public final class AutoCraftPreviewInventory {
             int amount = Math.max(1, candidate.stackSize);
             for (int i = 0; i < preview.size(); i++) {
                 StoredItemStack stored = preview.get(i);
+                if (stored.getStack() == null || stored.getStack()
+                    .getItem() != candidate.getItem()) continue;
                 if (!CraftingStackMatcher.matchesIngredient(candidate, stored.getStack())
                     || stored.getQuantity() < amount) continue;
                 long remaining = stored.getQuantity() - amount;
                 if (remaining > 0) {
-                    preview.set(i, new StoredItemStack(stored.getStack(), remaining));
+                    preview.set(i, stored.withQuantity(remaining));
                 } else {
                     preview.remove(i);
                 }
@@ -194,6 +198,7 @@ public final class AutoCraftPreviewInventory {
             }
             for (int i = 0; i < previewPlayer.size(); i++) {
                 ItemStack stack = previewPlayer.get(i);
+                if (stack.getItem() != candidate.getItem()) continue;
                 if (!CraftingStackMatcher.matchesIngredient(candidate, stack) || stack.stackSize < amount) continue;
                 ItemStack consumed = stack.copy();
                 consumed.stackSize = amount;
@@ -209,7 +214,7 @@ public final class AutoCraftPreviewInventory {
         for (int i = 0; i < preview.size(); i++) {
             StoredItemStack stored = preview.get(i);
             if (StorageItemUtils.areItemStacksEqual(stored.getStack(), stack, true)) {
-                preview.set(i, new StoredItemStack(stored.getStack(), stored.getQuantity() + stack.stackSize));
+                preview.set(i, stored.withQuantity(stored.getQuantity() + stack.stackSize));
                 return;
             }
         }
@@ -221,7 +226,7 @@ public final class AutoCraftPreviewInventory {
         if (source == null) return copy;
         for (StoredItemStack stack : source) {
             if (stack != null) {
-                copy.add(new StoredItemStack(stack.getStack(), stack.getQuantity()));
+                copy.add(stack.withQuantity(stack.getQuantity()));
             }
         }
         return copy;

@@ -45,6 +45,11 @@ public class StoredItemStack {
         return new StoredItemStack(stack, count, false);
     }
 
+    /** New entry with a different quantity that shares this entry's immutable item template. */
+    public StoredItemStack withQuantity(long quantity) {
+        return wrapOwned(stack, quantity);
+    }
+
     public static void invalidateLanguageCache() {
         languageGeneration++;
     }

@@ -24,6 +24,24 @@ public class TileEntityStorageTerminal extends TileEntity {
         return inventory == null ? new ArrayList<>() : inventory.getAggregatedStacks();
     }
 
+    /**
+     * Returns the rebuild counter of the attached connector snapshot, or -1 when the terminal is not attached to a
+     * connector (callers must then always compare). Call after {@link #getStacks()} in the same tick.
+     */
+    public long getSyncSequence() {
+        if (worldObj == null || worldObj.isRemote || !StorageInventoryUtils.isChunkLoaded(worldObj, xCoord, zCoord)) {
+            return -1L;
+        }
+        ForgeDirection facing = BlockStorageTerminal.getFacing(worldObj.getBlockMetadata(xCoord, yCoord, zCoord));
+        int tx = xCoord + facing.offsetX;
+        int ty = yCoord + facing.offsetY;
+        int tz = zCoord + facing.offsetZ;
+        if (!StorageInventoryUtils.isChunkLoaded(worldObj, tx, tz)) return -1L;
+        TileEntity tile = worldObj.getTileEntity(tx, ty, tz);
+        return tile instanceof TileEntityInventoryConnector ? ((TileEntityInventoryConnector) tile).getStacksSequence()
+            : -1L;
+    }
+
     public StoredItemStack pullStack(StoredItemStack stack, long maxAmount) {
         IStorageInventory inventory = getAttachedInventory();
         if (inventory == null || stack == null || stack.getStack() == null || maxAmount < 1) return null;

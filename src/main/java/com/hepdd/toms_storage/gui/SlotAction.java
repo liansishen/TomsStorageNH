@@ -9,7 +9,8 @@ public enum SlotAction {
     GET_QUARTER,
     QUICK_DEPOSIT,
     PUSH_MATCHING_FROM_PLAYER,
-    CLEAR_GRID;
+    CLEAR_GRID,
+    PULL_AMOUNT_TO_INVENTORY;
 
     public static final SlotAction[] VALUES = values();
 }

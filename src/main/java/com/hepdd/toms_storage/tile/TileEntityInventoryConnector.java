@@ -28,7 +28,6 @@ import com.hepdd.toms_storage.inventory.StorageInventoryUtils;
 public class TileEntityInventoryConnector extends TileEntity implements IStorageNetworkAccess {
 
     public static final long TOPOLOGY_SCAN_INTERVAL = 20L;
-    private static final long STACK_SNAPSHOT_INTERVAL = 2L;
 
     private static final byte NODE_START = 0;
     private static final byte NODE_CABLE = 1;
@@ -55,6 +54,7 @@ public class TileEntityInventoryConnector extends TileEntity implements IStorage
     private boolean stacksDirty = true;
     private long cachedStacksTick = -1L;
     private List<StoredItemStack> cachedStacks = Collections.emptyList();
+    private long stacksSequence;
     private long mutationVersion;
     private boolean cableScanLimitReached;
     private boolean cableNetworkConflict;
@@ -151,6 +151,11 @@ public class TileEntityInventoryConnector extends TileEntity implements IStorage
         return mutationVersion;
     }
 
+    /** Incremented every time the aggregated item snapshot is actually rebuilt. */
+    public long getStacksSequence() {
+        return stacksSequence;
+    }
+
     public long getScanId() {
         return scanId;
     }
@@ -191,12 +196,13 @@ public class TileEntityInventoryConnector extends TileEntity implements IStorage
         long now = worldObj.getTotalWorldTime();
         if (!stacksDirty && cachedStacksTick >= 0L
             && now >= cachedStacksTick
-            && now - cachedStacksTick < STACK_SNAPSHOT_INTERVAL) {
+            && now - cachedStacksTick < Config.getStackSnapshotInterval()) {
             return cachedStacks;
         }
         cachedStacks = Collections.unmodifiableList(StorageInventoryUtils.getStacks(active));
         cachedStacksTick = now;
         stacksDirty = false;
+        stacksSequence++;
         return cachedStacks;
     }
 

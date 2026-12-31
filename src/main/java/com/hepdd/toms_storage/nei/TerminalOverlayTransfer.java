@@ -76,7 +76,7 @@ public final class TerminalOverlayTransfer {
             return false;
         }
 
-        int count = Math.max(1, multiplier <= 0 ? 1 : multiplier);
+        int count = Math.min(PacketAutoCraftRequest.MAX_CRAFT_COUNT, Math.max(1, multiplier <= 0 ? 1 : multiplier));
         int requestId = NEXT_AUTOCRAFT_REQUEST_ID.getAndIncrement();
         ItemStack[][] mappedIngredients = mapRecipeIngredients(gui, handler.getIngredientStacks(recipeIndex));
         if (mappedIngredients == null) {

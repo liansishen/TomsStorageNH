@@ -18,9 +18,11 @@ import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.play.server.S2FPacketSetSlot;
 
+import com.hepdd.toms_storage.Config;
 import com.hepdd.toms_storage.ModNetwork;
 import com.hepdd.toms_storage.StorageItemUtils;
 import com.hepdd.toms_storage.StoredItemStack;
+import com.hepdd.toms_storage.item.ItemWirelessTerminal;
 import com.hepdd.toms_storage.nei.AutoCraftPreviewInventory;
 import com.hepdd.toms_storage.network.PacketTerminalData;
 import com.hepdd.toms_storage.tile.TileEntityStorageTerminal;
@@ -30,12 +32,15 @@ public class ContainerStorageTerminal extends Container {
     public static final int ROWS = 5;
     public static final int COLUMNS = 9;
     public static final int VISIBLE_STACKS = ROWS * COLUMNS;
+    private static final int FORCE_COMPARE_TICKS = 40;
 
     protected final TileEntityStorageTerminal terminal;
     protected final InventoryPlayer playerInventory;
     protected List<StoredItemStack> lastStacks = new ArrayList<>();
     private final Map<StoredItemStack, StoredItemStack> lastSyncedByKind = new LinkedHashMap<>();
     private boolean initialSyncSent;
+    private long lastSyncSequence = -1L;
+    private int ticksSinceFullCompare;
     private final AutoCraftPreviewInventory autoCraftPreview = new AutoCraftPreviewInventory();
 
     public List<StoredItemStack> clientStacks = new ArrayList<>();
@@ -78,12 +83,23 @@ public class ContainerStorageTerminal extends Container {
         if (terminal == null || isClientSide() || crafters.isEmpty()) return;
 
         List<StoredItemStack> stacks = terminal.getStacks();
+        long sequence = terminal.getSyncSequence();
         if (!initialSyncSent) {
             rebuildServerBaseline(stacks);
             initialSyncSent = true;
+            lastSyncSequence = sequence;
+            ticksSinceFullCompare = 0;
             broadcastTerminalPackets(PacketTerminalData.createFullSnapshots(windowId, stacks));
             return;
         }
+
+        if (Config.skipUnchangedSync && sequence >= 0L
+            && sequence == lastSyncSequence
+            && ++ticksSinceFullCompare < FORCE_COMPARE_TICKS) {
+            return;
+        }
+        ticksSinceFullCompare = 0;
+        lastSyncSequence = sequence;
 
         if (isUnchangedFromBaseline(stacks)) {
             return;
@@ -103,14 +119,18 @@ public class ContainerStorageTerminal extends Container {
 
     @Override
     public ItemStack slotClick(int slotId, int clickedButton, int mode, EntityPlayer player) {
+        if (mode == 2 && ItemWirelessTerminal.isLockedSlot(player.inventory, clickedButton)) return null;
+        if (slotId >= 0 && slotId < inventorySlots.size()) {
+            Slot target = (Slot) inventorySlots.get(slotId);
+            if (target.inventory == player.inventory
+                && ItemWirelessTerminal.isLockedSlot(player.inventory, target.getSlotIndex())) return null;
+        }
         if (mode == 1 && slotId >= 0
             && slotId < inventorySlots.size()
             && ((Slot) inventorySlots.get(slotId)).inventory == player.inventory) {
-            // Network storage has no client slot mirror; both sides acknowledge a null prediction.
             if (!player.worldObj.isRemote) {
                 super.slotClick(slotId, clickedButton, mode, player);
                 if (player instanceof EntityPlayerMP) {
-                    // Accepted vanilla transactions suppress the normal slot delta.
                     ((EntityPlayerMP) player).playerNetServerHandler
                         .sendPacket(new S2FPacketSetSlot(windowId, slotId, getSlot(slotId).getStack()));
                 }
@@ -178,12 +198,30 @@ public class ContainerStorageTerminal extends Container {
         syncPlayer(player, syncHeld);
     }
 
+    public void pullAmountToInventory(EntityPlayerMP player, ItemStack template, int amount) {
+        if (terminal == null || template == null || amount <= 0) return;
+        int maxStack = Math.max(1, template.getMaxStackSize());
+        int remaining = amount;
+        while (remaining > 0) {
+            StoredItemStack pulled = terminal.pullStack(new StoredItemStack(template), Math.min(remaining, maxStack));
+            ItemStack result = pulled == null ? null : pulled.getActualStack();
+            if (result == null || result.stackSize <= 0) break;
+            remaining -= result.stackSize;
+            player.inventory.addItemStackToInventory(result);
+            if (result.stackSize > 0) {
+                terminal.pushOrDrop(result);
+                break;
+            }
+        }
+        syncPlayer(player, false);
+    }
+
     public TileEntityStorageTerminal getTerminal() {
         return terminal;
     }
 
     public List<StoredItemStack> getPreviewStacks() {
-        return autoCraftPreview.getStacks(clientStacks);
+        return autoCraftPreview.getStacksView(clientStacks);
     }
 
     public AutoCraftPreviewInventory getAutoCraftPreview() {
@@ -237,8 +275,7 @@ public class ContainerStorageTerminal extends Container {
                 if (existing != null) {
                     existing.setQuantity(entry.getQuantity());
                 } else {
-                    StoredItemStack owned = new StoredItemStack(entry.getStack(), entry.getQuantity());
-                    clientStackMap.put(owned, owned);
+                    clientStackMap.put(entry, entry);
                     kindsChanged = true;
                 }
             }
@@ -303,6 +340,7 @@ public class ContainerStorageTerminal extends Container {
 
     private void quickDeposit(EntityPlayerMP player) {
         for (int i = 0; i < player.inventory.mainInventory.length; i++) {
+            if (ItemWirelessTerminal.isLockedSlot(player.inventory, i)) continue;
             ItemStack stack = player.inventory.mainInventory[i];
             if (stack != null) {
                 player.inventory.mainInventory[i] = terminal.pushStack(stack.copy());
@@ -344,7 +382,7 @@ public class ContainerStorageTerminal extends Container {
                 if (s == null || s.getStack() == null || s.getQuantity() <= 0) continue;
                 StoredItemStack existing = lastSyncedByKind.get(s);
                 if (existing == null) {
-                    StoredItemStack copy = new StoredItemStack(s.getStack(), s.getQuantity());
+                    StoredItemStack copy = s.withQuantity(s.getQuantity());
                     lastSyncedByKind.put(copy, copy);
                 } else {
                     existing.grow(s.getQuantity());
@@ -377,7 +415,7 @@ public class ContainerStorageTerminal extends Container {
                 if (s == null || s.getStack() == null || s.getQuantity() <= 0) continue;
                 StoredItemStack existing = lastSyncedByKind.get(s);
                 if (existing == null) {
-                    StoredItemStack added = new StoredItemStack(s.getStack(), s.getQuantity());
+                    StoredItemStack added = s.withQuantity(s.getQuantity());
                     lastSyncedByKind.put(added, added);
                     changes.add(added);
                 } else {

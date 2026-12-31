@@ -4,6 +4,7 @@ import java.util.List;
 
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.item.EnumRarity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -15,6 +16,7 @@ import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.EnumHelper;
 
+import com.hepdd.toms_storage.Config;
 import com.hepdd.toms_storage.GuiHandler;
 import com.hepdd.toms_storage.ModRegistry;
 import com.hepdd.toms_storage.TomsStorageMod;
@@ -52,7 +54,7 @@ public class ItemWirelessTerminal extends Item {
     }
 
     public static int getReach(ItemStack stack) {
-        return 16 << (getLevel(stack) - 1);
+        return Config.wirelessTerminalRanges[getLevel(stack) - 1];
     }
 
     public static void setLevel(ItemStack stack, int level) {
@@ -65,6 +67,12 @@ public class ItemWirelessTerminal extends Item {
         ItemStack stack = new ItemStack(ModRegistry.wirelessTerminal);
         setLevel(stack, level);
         return stack;
+    }
+
+    public static boolean isLockedSlot(InventoryPlayer inventory, int index) {
+        if (index != inventory.currentItem) return false;
+        ItemStack held = inventory.getCurrentItem();
+        return held != null && held.getItem() instanceof ItemWirelessTerminal;
     }
 
     public static boolean isLevelTemplate(ItemStack stack) {

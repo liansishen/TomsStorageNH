@@ -19,6 +19,8 @@ import io.netty.buffer.ByteBuf;
 
 public class PacketAutoCraftRequest implements IMessage {
 
+    public static final int MAX_CRAFT_COUNT = 64;
+
     private int requestId;
     private int windowId = -1;
     private NBTTagCompound recipeTag = new NBTTagCompound();
@@ -44,6 +46,7 @@ public class PacketAutoCraftRequest implements IMessage {
     @Override
     public void fromBytes(ByteBuf buf) {
         NBTTagCompound tag = ByteBufUtils.readTag(buf);
+        if (tag == null) return;
         requestId = tag.getInteger("requestId");
         windowId = tag.hasKey("windowId") ? tag.getInteger("windowId") : -1;
         recipeTag = tag.getCompoundTag("recipe");
@@ -79,7 +82,7 @@ public class PacketAutoCraftRequest implements IMessage {
     }
 
     public int getCount() {
-        return Math.max(1, recipeTag.getInteger("count"));
+        return Math.min(MAX_CRAFT_COUNT, Math.max(1, recipeTag.getInteger("count")));
     }
 
     public boolean isAllowSubCrafting() {
