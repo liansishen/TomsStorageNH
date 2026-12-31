@@ -395,7 +395,6 @@ public class ContainerCraftingTerminal extends ContainerStorageTerminal {
             ItemStack output = resultSlot.getStack()
                 .copy();
             int crafts = Math.max(1, output.getMaxStackSize() / output.stackSize);
-            boolean crafted = false;
             for (int i = 0; i < crafts && resultSlot.getHasStack(); i++) {
                 ItemStack current = resultSlot.getStack()
                     .copy();
@@ -413,10 +412,9 @@ public class ContainerCraftingTerminal extends ContainerStorageTerminal {
                     batchingGridChanges = false;
                 }
                 onCraftMatrixChanged(craftMatrix);
-                crafted = true;
             }
             detectAndSendChanges();
-            return crafted ? output : null;
+            return null;
         }
         return super.transferStackInSlot(player, slotIndex);
     }
