@@ -116,15 +116,15 @@ public class Config {
         configuration.get("client", "terminalSorting", terminalSorting)
             .set(terminalSorting);
 
-            for (int i = 0; i < wirelessTerminalRanges.length; i++) {
-                wirelessTerminalRanges[i] = configuration.getInt(
-                    "wirelessRangeLevel" + (i + 1),
-                    Configuration.CATEGORY_GENERAL,
-                    wirelessTerminalRanges[i],
-                    8,
-                    1024,
-                    "Access range in blocks of a level " + (i + 1) + " Wireless Terminal.");
-            }
+        for (int i = 0; i < wirelessTerminalRanges.length; i++) {
+            wirelessTerminalRanges[i] = configuration.getInt(
+                "wirelessRangeLevel" + (i + 1),
+                Configuration.CATEGORY_GENERAL,
+                wirelessTerminalRanges[i],
+                8,
+                1024,
+                "Access range in blocks of a level " + (i + 1) + " Wireless Terminal.");
+        }
 
         if (configuration.hasChanged()) {
             configuration.save();
